@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>xstarangers</title>
+<meta name="description" content="xstarangers: anonymous live chat with strangers. Pick a username or join as a guest. Messages are never stored.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fdf6e6;--fg:#2a2118;--mut:#7a6c58;--card:#fffdf7;--ac:#d9531e;--acf:#fff;--ln:#e6dcc5;--me:#ffe2c9;--ok:#2e9e5b;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#17130e;--fg:#f1e8d8;--mut:#a89a82;--card:#211b14;--ac:#ff7a45;--acf:#1a1208;--ln:#3a3026;--me:#4a2e1c;--ok:#4cc982}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+input{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+button{background:var(--ac);color:var(--acf);border:0;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button.alt{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.mut{color:var(--mut)}.pad{padding:10px 14px}
+.center{height:100%;display:grid;place-items:center;padding:16px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:24px;max-width:380px;width:100%;display:grid;gap:12px}
+.card h1{margin:0;font-size:26px}.card p{margin:0}.fine{font-size:13px}
+#app{height:100%;display:grid;grid-template-columns:310px 1fr}
+aside{border-right:1px solid var(--ln);display:flex;flex-direction:column;min-height:0;background:var(--card)}
+.top{padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+nav{display:flex;gap:6px;padding:0 10px 10px}
+nav button{flex:1;background:transparent;color:var(--mut);border:1px solid var(--ln);padding:7px}
+nav button.on{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+#gnew{display:flex;gap:6px;padding:0 10px 10px}
+#list{overflow-y:auto;flex:1;padding:0 10px 10px;display:grid;gap:6px;align-content:start}
+.pill{background:transparent;color:var(--ac);border:1px dashed var(--ac)}
+.row{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--ln);border-radius:12px;cursor:pointer;background:var(--bg)}
+.row.on{border-color:var(--ac)}
+.row .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--ln);flex:none}.dot.on{background:var(--ok)}
+.badge{background:var(--ac);color:var(--acf);border-radius:99px;font-size:12px;padding:1px 7px;font-weight:700}
+.sm{padding:4px 9px;font-size:14px;background:transparent;color:var(--ac);border:1px solid var(--ln)}
+main{display:flex;flex-direction:column;min-height:0;min-width:0}
+#banner{background:var(--ac);color:var(--acf);text-align:center;padding:6px;font-size:14px}
+#head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln);min-height:56px}
+#head .t{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#back{display:none}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.b{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--card);border:1px solid var(--ln);overflow-wrap:anywhere;white-space:pre-wrap}
+.b.me{align-self:flex-end;background:var(--me);border-color:transparent}
+.b small{display:block;color:var(--mut);font-size:12px}
+.sys{align-self:center;color:var(--mut);font-size:13px;text-align:center}
+#bar{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--ln)}
+.empty{margin:auto;text-align:center;color:var(--mut);padding:20px}
+@media (max-width:720px){
+ #app{grid-template-columns:1fr}
+ #app main{display:none}
+ #app.chatopen main{display:flex}
+ #app.chatopen aside{display:none}
+ #back{display:block}
+ aside{border-right:0}
+}
+</style>
+</head>
+<body>
+<div id="login" class="center"><div class="card">
+ <h1>✦ xstarangers</h1>
+ <p class="mut">Meet someone new. No sign-up, and messages are never stored.</p>
+ <input id="u" maxlength="20" placeholder="Choose a username" autocomplete="off">
+ <button id="go">Start chatting</button>
+ <button id="guest" class="alt">Enter as a guest</button>
+ <p id="st" class="mut"></p>
+ <p class="mut fine">By entering you confirm you are 18 or older and agree to be respectful. Never share personal details with strangers.</p>
+</div></div>
+
+<div id="app" hidden>
+ <aside>
+  <div class="top"><b>✦ xstarangers</b><span id="who" class="mut"></span></div>
+  <nav><button data-t="online">Online</button><button data-t="groups">Groups</button><button data-t="saved">Saved</button></nav>
+  <div id="gnew" hidden><input id="gname" maxlength="30" placeholder="New group name" autocomplete="off"><button id="gmk">Create</button></div>
+  <div id="list"></div>
+ </aside>
+ <main>
+  <div id="banner" hidden>Connection lost. Reconnecting…</div>
+  <div id="head"></div>
+  <div id="msgs"></div>
+  <div id="bar" hidden><input id="m" maxlength="1000" placeholder="Type a message…" autocomplete="off"><button id="send">Send</button></div>
+ </main>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+function el(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+const NAME=/^[A-Za-z0-9_-]{2,20}$/, SLUG=/^[a-z0-9][a-z0-9_.-]{0,47}$/;
+let ws=null,me='',guest=false,ready=false,tab='online',cur=null,users=[],glist=[],pendingOpen=null,retry=0,timer=null,pinger=null;
+const chats={},unread={},myG=new Map();
+let saved=[];
+try{saved=JSON.parse(localStorage.getItem('xs_saved')||'[]').filter(n=>typeof n==='string'&&NAME.test(n))}catch(e){}
+function persist(){try{localStorage.setItem('xs_saved',JSON.stringify(saved))}catch(e){}}
+const isSaved=n=>saved.some(s=>s.toLowerCase()===n.toLowerCase());
+function toggleSave(n){saved=isSaved(n)?saved.filter(s=>s.toLowerCase()!==n.toLowerCase()):saved.concat(n);persist();renderSide();renderHead()}
+try{$('#u').value=localStorage.getItem('xs_name')||''}catch(e){}
+
+// ---- connection ----
+function connect(){
+ clearTimeout(timer);
+ ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ const mine=ws;
+ ws.onopen=()=>{
+  retry=0;$('#banner').hidden=true;
+  mine.send(JSON.stringify(guest?{t:'hello',guest:1}:{t:'hello',name:me}));
+  clearInterval(pinger);pinger=setInterval(()=>{try{mine.send('ping')}catch(e){}},25000);
+ };
+ ws.onmessage=e=>{if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}handle(m)};
+ ws.onclose=()=>{
+  if(mine!==ws)return;clearInterval(pinger);
+  if(!ready){$('#st').textContent='Couldn’t connect. Please try again.';setBusy(false);return}
+  $('#banner').hidden=false;
+  retry++;timer=setTimeout(connect,Math.min(1000*retry,8000));
+ };
+}
+function setBusy(b){$('#go').disabled=b;$('#guest').disabled=b}
+function start(asGuest){
+ if(asGuest){guest=true;me=''}
+ else{
+  const n=$('#u').value.trim();
+  if(!NAME.test(n)||/^guest-/i.test(n)){$('#st').textContent='Use 2–20 letters, numbers, _ or - (not starting with Guest-).';return}
+  guest=false;me=n;
+ }
+ $('#st').textContent='Connecting…';setBusy(true);connect();
+}
+$('#go').onclick=()=>start(false);
+$('#guest').onclick=()=>start(true);
+$('#u').addEventListener('keydown',e=>{if(e.key==='Enter')start(false)});
+
+function handle(m){
+ switch(m.t){
+ case 'welcome':
+  me=m.name;
+  if(!ready){ready=true;try{if(!guest)localStorage.setItem('xs_name',me)}catch(e){}
+   $('#login').hidden=true;$('#app').hidden=false;}
+  $('#who').textContent='you: '+me;
+  myG.forEach((name,id)=>ws.send(JSON.stringify({t:'gjoin',id,name})));
+  renderSide();renderHead();renderMsgs();break;
+ case 'error':
+  if(!ready){$('#st').textContent=String(m.m||'Error');setBusy(false);try{ws.onclose=null;ws.close()}catch(e){}}
+  else if(String(m.m).includes('taken')){/* stale session on reconnect */setTimeout(()=>{try{ws.close()}catch(e){}},2000)}
+  else sysNote(String(m.m||'Error'));
+  break;
+ case 'state':users=Array.isArray(m.users)?m.users:[];glist=Array.isArray(m.groups)?m.groups:[];renderSide();if(cur)renderHead();break;
+ case 'dm':if(typeof m.from==='string'&&typeof m.x==='string')add('d:'+m.from.toLowerCase(),{f:m.from,x:m.x},true);break;
+ case 'dmfail':sysNote(String(m.to)+' is offline, so that message wasn’t delivered.');break;
+ case 'gmsg':add('g:'+m.id,{f:String(m.from),x:String(m.x)},true);break;
+ case 'gevt':add('g:'+m.id,{sys:1,x:m.who+(m.ev==='join'?' joined':' left')});break;
+ case 'joined':myG.set(m.id,m.name);if(pendingOpen===m.id){pendingOpen=null;openChat('g',m.id,m.name)}else renderSide();break;
+ case 'left':myG.delete(m.id);break;
+ }
+}
+const sendJ=o=>{try{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}}catch(e){}return false};
+function sysNote(t){if(cur)add(cur.key,{sys:1,x:t});}
+
+// ---- data helpers ----
+const others=()=>users.filter(n=>typeof n==='string'&&n.toLowerCase()!==me.toLowerCase());
+const isOnline=n=>others().some(x=>x.toLowerCase()===n.toLowerCase());
+function add(key,o,incoming){
+ (chats[key]=chats[key]||[]).push(o);
+ if(chats[key].length>300)chats[key].shift();
+ if(cur&&cur.key===key)renderMsgs();
+ else if(incoming){unread[key]=(unread[key]||0)+1;renderSide()}
+}
+
+// ---- rendering ----
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;renderSide()});
+function userRow(n){
+ const r=el('div','row'+(cur&&cur.key==='d:'+n.toLowerCase()?' on':''));
+ r.append(el('span','dot'+(isOnline(n)?' on':'')),el('span','nm',n));
+ const u=unread['d:'+n.toLowerCase()];if(u)r.append(el('span','badge',String(u)));
+ const s=el('button','sm',isSaved(n)?'★':'☆');s.title='Save for later';
+ s.onclick=e=>{e.stopPropagation();toggleSave(n)};r.append(s);
+ r.onclick=()=>openChat('d',n);return r;
+}
+function renderSide(){
+ if(!ready)return;
+ const L=$('#list');L.textContent='';
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+ $('#gnew').hidden=tab!=='groups';
+ if(tab==='online'){
+  const names=others();
+  const rb=el('button','pill','🎲 Chat with a random stranger');rb.onclick=randomChat;L.append(rb);
+  if(!names.length)L.append(el('p','mut pad','No one else is online yet. Invite a friend or check back soon.'));
+  names.forEach(n=>L.append(userRow(n)));
+ }else if(tab==='saved'){
+  if(!saved.length)L.append(el('p','mut pad','No saved people yet. Tap ☆ next to a username to save them here.'));
+  saved.forEach(n=>L.append(userRow(n)));
+  if(saved.length)L.append(el('p','mut pad','Saved names live only in this browser. You can message them whenever they are online.'));
+ }else{
+  if(!glist.length)L.append(el('p','mut pad','No groups yet. Create one above.'));
+  glist.forEach(v=>{
+   if(!v||!SLUG.test(String(v.id)))return;
+   const r=el('div','row'+(cur&&cur.key==='g:'+v.id?' on':''));
+   r.append(el('span','nm','# '+v.name),el('span','mut',v.n+' here'));
+   const u=unread['g:'+v.id];if(u)r.append(el('span','badge',String(u)));
+   r.onclick=()=>joinGroup(v.id,String(v.name));L.append(r);
+  });
+ }
+}
+function renderHead(){
+ const h=$('#head');h.textContent='';
+ $('#bar').hidden=!cur;
+ if(!cur){h.append(el('span','t','xstarangers'));return}
+ const back=el('button','sm','←');back.id='back';back.onclick=()=>{$('#app').classList.remove('chatopen')};
+ h.append(back);
+ if(cur.t==='d'){
+  const on=isOnline(cur.id);
+  h.append(el('span','dot'+(on?' on':'')),el('span','t',cur.id),el('span','mut',on?'online':'offline'));
+  const s=el('button','sm',isSaved(cur.id)?'★ Saved':'☆ Save');s.onclick=()=>toggleSave(cur.id);h.append(s);
+ }else{
+  const g=glist.find(x=>x.id===cur.id);
+  h.append(el('span','t','# '+cur.label),el('span','mut',(g?g.n:0)+' here'));
+  const l=el('button','sm','Leave');l.onclick=()=>leaveGroup(cur.id);h.append(l);
+ }
+}
+function renderMsgs(){
+ const M=$('#msgs');M.textContent='';
+ if(!cur){M.append(el('div','empty','Pick someone from the Online list, a saved contact, or a group to start chatting.'));return}
+ const list=chats[cur.key]||[];
+ if(!list.length)M.append(el('div','sys',cur.t==='d'?'Say hi to '+cur.id+'. Messages aren’t stored.':'Group messages aren’t stored.'));
+ list.forEach(o=>{
+  if(o.sys){M.append(el('div','sys',o.x));return}
+  const b=el('div','b'+(o.me?' me':''));
+  if(cur.t==='g'&&!o.me)b.append(el('small','',o.f));
+  b.append(document.createTextNode(o.x));M.append(b);
+ });
+ M.scrollTop=M.scrollHeight;
+}
+
+// ---- actions ----
+function openChat(t,id,label){
+ cur={t,id,key:t+':'+id.toLowerCase(),label:label||id};unread[cur.key]=0;
+ $('#app').classList.add('chatopen');renderSide();renderHead();renderMsgs();
+}
+function randomChat(){const n=others();if(n.length)openChat('d',n[Math.floor(Math.random()*n.length)])}
+function joinGroup(id,name){
+ if(myG.has(id)){openChat('g',id,myG.get(id));return}
+ pendingOpen=id;sendJ({t:'gjoin',id,name});
+}
+function leaveGroup(id){
+ sendJ({t:'gleave',id});myG.delete(id);delete chats['g:'+id];
+ cur=null;$('#app').classList.remove('chatopen');renderSide();renderHead();renderMsgs();
+}
+$('#gmk').onclick=makeGroup;
+$('#gname').addEventListener('keydown',e=>{if(e.key==='Enter')makeGroup()});
+function makeGroup(){
+ const name=$('#gname').value.trim();if(!name)return;
+ const id=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);
+ if(!SLUG.test(id))return;
+ $('#gname').value='';joinGroup(id,name);
+}
+$('#send').onclick=send;
+$('#m').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+function send(){
+ const inp=$('#m'),t=inp.value.trim().slice(0,1000);if(!t||!cur)return;
+ if(cur.t==='d'&&!isOnline(cur.id)){sysNote(cur.id+' is offline, so that message wasn’t delivered.');return}
+ const ok=cur.t==='d'?sendJ({t:'dm',to:cur.id,x:t}):sendJ({t:'gmsg',id:cur.id,x:t});
+ if(!ok){sysNote('Not connected. Message not sent.');return}
+ inp.value='';add(cur.key,{f:me,x:t,me:1});
+}
+</script>
+</body>
+</html>
